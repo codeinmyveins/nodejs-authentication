@@ -1,9 +1,12 @@
 const jwt = require('jsonwebtoken')
 
 const authMiddleware = (req,res, next) => {
-    const token = req.cookies.token;
+    // const token = req.cookies.token;
+    
+    // protected route now access with accessToken
+    const token = req.cookies.accessToken;
     if (!token) {
-        return res.status(401).json({"msg":"Unauthorized"});
+        return res.status(401).json({"msg":"no access token found, please login to access this resource."});
     };
 
     try {

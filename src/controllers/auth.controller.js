@@ -25,26 +25,47 @@ const login = async (req,res) => {
     
     const match = await bcrypt.compare(data.password,isuserValid.hashPassword);
     if(!match){return res.status(401).json({"msg":"invalid credentials try again."})}
-    
-    const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
+    // jwtToken creation
+    // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
+
+    // accessToken creation
+    const accessToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '15s'})
+
+    // refreshToken creation
+    const refreshToken = jwt.sign({email:data.email},process.env.REFRESH_TOKEN_SECRET,{expiresIn: '7d'});
 
     return res.status(200)
-    .cookie("token",jwtToken,
+    // .cookie("token",jwtToken,
+    //     {
+    //         httpOnly:true,
+    //         secure : false,
+    //         sameSite : "strict",
+    //         maxAge: 60 * 60 * 1000
+    // })
+    .cookie("accessToken",accessToken,
         {
             httpOnly:true,
-            secure : false,
+            secure : false, // set to true in production
             sameSite : "strict",
-            maxAge: 60 * 60 * 1000
+            maxAge: 15 * 60 * 1000
+    })
+    .cookie("refreshToken",refreshToken,
+        {
+            httpOnly:true,
+            secure : false, // set to true in production
+            sameSite : "strict",
+            maxAge: 7 * 24 * 60 * 60 * 1000
     })
     .json({
         "msg":"user login successful",
-        "data": User
     })
 };
 
 
 const logout = async (req,res) => {
-    res.clearCookie('token');
+    // res.clearCookie('token');
+    res.clearCookie('accessToken');
+    res.clearCookie('refreshToken');
 
     return res.status(200).json({"msg":"logged out successfully!"})
 }
