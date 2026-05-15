@@ -1,7 +1,8 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
 
-const User = require('../config/db.js')
+const User = require('../config/db.js');
+const refreshTokensdb = require('../config/refreshToken.store.js');
 
 
 const signup = async (req,res) => {
@@ -33,6 +34,8 @@ const login = async (req,res) => {
 
     // refreshToken creation
     const refreshToken = jwt.sign({email:data.email},process.env.REFRESH_TOKEN_SECRET,{expiresIn: '7d'});
+
+    refreshTokensdb.push(refreshToken)
 
     return res.status(200)
     // .cookie("token",jwtToken,
@@ -66,6 +69,7 @@ const logout = async (req,res) => {
     // res.clearCookie('token');
     res.clearCookie('accessToken');
     res.clearCookie('refreshToken');
+    refreshTokensdb = [];
 
     return res.status(200).json({"msg":"logged out successfully!"})
 }

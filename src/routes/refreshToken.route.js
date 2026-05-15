@@ -1,8 +1,8 @@
 const express = require('express');
-const refreshToken = require('../controllers/refreshToken.controller');
+const refreshTokenController = require('../controllers/refreshToken.controller');
 
 const router = express.Router()
 
-router.post('/refresh',refreshToken)
+router.post('/refresh',refreshTokenController)
 
 module.exports = router;
