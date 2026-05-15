@@ -67,8 +67,18 @@ const login = async (req,res) => {
 
 const logout = async (req,res) => {
     // res.clearCookie('token');
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
+    res.clearCookie('accessToken',{
+            httpOnly:true,
+            secure : false, // set to true in production
+            sameSite : "strict",
+            maxAge: 15 * 60 * 1000
+    });
+    res.clearCookie('refreshToken', {
+            httpOnly:true,
+            secure : false, // set to true in production
+            sameSite : "strict",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+    });
     refreshTokensdb = [];
 
     return res.status(200).json({"msg":"logged out successfully!"})
