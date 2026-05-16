@@ -23,7 +23,7 @@ const signup = async (req,res) => {
 
 const login = async (req,res) => {
     const data = req.body;
-    const isuserValid = User.find(user => user.email == data.email)
+    const isuserValid = User.findOne(user => user.email == data.email)
     if (!isuserValid){
         return res.status(404).json({
             "msg":"User not found !"
