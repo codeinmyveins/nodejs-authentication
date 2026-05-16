@@ -1,94 +1,183 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
+// const refreshTokensdb = require('../config/refreshToken.store.js');
 const User = require('../models/User.model.js');
-const refreshTokensdb = require('../config/refreshToken.store.js');
+const Session = require('../models/Session.model.js');
 
 
 const signup = async (req,res) => {
-    const data = req.body;
-    const hashPassword = await bcrypt.hash(data.password,10);
-    // User.push({ email: data.email, hashPassword: hashPassword });
-    try {
-        const newUser = await User.create({ email: data.email, hashPassword: hashPassword });
-        return res.status(200).json({
-            "msg":"user signup successful",
-        })
-    } catch (error) {
-        console.error("Error creating user:", error);
-        return res.status(500).json({
-            "msg":"Internal server error while creating user",
-        });
-    };
-}
+     try {
+        const { email, password } = req.body;
 
-const login = async (req,res) => {
-    const data = req.body;
-    const isuserValid = User.findOne(user => user.email == data.email)
-    if (!isuserValid){
-        return res.status(404).json({
-            "msg":"User not found !"
+        if (!email || !password) {
+            return res.status(400).json({
+                msg: 'Email and password are required'
+            });
+        }
+
+        const existingUser = await User.findOne({ email });
+
+        if (existingUser) {
+            return res.status(409).json({
+                msg: 'User already exists'
+            });
+        }
+     // hash password
+        const hashPassword = await bcrypt.hash(password, 10);
+
+        // create user
+        await User.create({
+            email,
+            hashPassword
+        });
+
+        return res.status(201).json({
+            msg: 'User signup successful'
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            msg: 'Internal server error'
         });
     }
-    
-    const match = await bcrypt.compare(data.password,isuserValid.hashPassword);
-    if(!match){return res.status(401).json({"msg":"invalid credentials try again."})}
-    // jwtToken creation
-    // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
+};
 
-    // accessToken creation
-    const accessToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '15s'})
+const login = async (req,res) => {
+    try {
+        const {email, password} = req.body;
 
-    // refreshToken creation
-    const refreshToken = jwt.sign({email:data.email},process.env.REFRESH_TOKEN_SECRET,{expiresIn: '7d'});
+        if (!email || !password) {
+            return res.status(400).json({
+                msg: 'Email and password are required'
+            });
+        }
 
-    refreshTokensdb.push(refreshToken)
+        const user = User.findOne({email});
+        if (!user){
+            return res.status(404).json({
+                "msg":"User not found !"
+            });
+        }
+        
+        const match = await bcrypt.compare(password, user.hashPassword);
 
-    return res.status(200)
-    // .cookie("token",jwtToken,
-    //     {
-    //         httpOnly:true,
-    //         secure : false,
-    //         sameSite : "strict",
-    //         maxAge: 60 * 60 * 1000
-    // })
-    .cookie("accessToken",accessToken,
-        {
-            httpOnly:true,
-            secure : false, // set to true in production
-            sameSite : "strict",
-            maxAge: 15 * 60 * 1000
-    })
-    .cookie("refreshToken",refreshToken,
-        {
-            httpOnly:true,
-            secure : false, // set to true in production
-            sameSite : "strict",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-    })
-    .json({
-        "msg":"user login successful",
-    })
+        if(!match){
+            return res.status(401).json({msg:"invalid credentials try again."}
+        )};
+        // jwtToken creation
+        // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
+
+        // accessToken creation
+        const accessToken = jwt.sign({userId:user._id, email:user.email},process.env.JWT_SECRET,{expiresIn: '15m'})
+        
+        await Session.create({
+            userId: user._id,
+            refreshTokenHash: 'temporary', // will be updated after creating the refresh token
+            userAgent: req.headers['user-agent'] || 'Unknown Device',
+            ipAddress: req.ip || 'Unknown IP',
+            expiresAt: new Date(
+                Date.now() + 7 * 24 * 60 * 60 * 1000
+            ) // 7 days
+        });
+
+        // refreshToken creation
+        const refreshToken = jwt.sign({userId: user._id, sessionId: session._id},process.env.REFRESH_TOKEN_SECRET,{expiresIn: '7d'});
+        session.refreshTokenHash = await bcrypt.hash(refreshToken, 10);
+        await session.save();
+        
+
+        return res.status(200)
+        // .cookie("token",jwtToken,
+        //     {
+        //         httpOnly:true,
+        //         secure : false,
+        //         sameSite : "strict",
+        //         maxAge: 60 * 60 * 1000
+        // })
+        .cookie("accessToken",accessToken,
+            {
+                httpOnly:true,
+                secure : false, // set to true in production
+                sameSite : "strict",
+                maxAge: 15 * 60 * 1000
+        })
+        .cookie("refreshToken",refreshToken,
+            {
+                httpOnly:true,
+                secure : false, // set to true in production
+                sameSite : "strict",
+                maxAge: 7 * 24 * 60 * 60 * 1000
+        })
+        .json({
+            "msg":"user login successful",
+        })
+    } catch (error) {
+        return res.status(500).json({
+            "msg":"Internal server error"
+        });
+    }
 };
 
 
 const logout = async (req,res) => {
     // res.clearCookie('token');
-    res.clearCookie('accessToken',{
-            httpOnly:true,
-            secure : false, // set to true in production
-            sameSite : "strict",
-            maxAge: 15 * 60 * 1000
-    });
-    res.clearCookie('refreshToken', {
-            httpOnly:true,
-            secure : false, // set to true in production
-            sameSite : "strict",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-    });
-    refreshTokensdb = [];
+    // res.clearCookie('accessToken',{
+    //         httpOnly:true,
+    //         secure : false, // set to true in production
+    //         sameSite : "strict",
+    //         maxAge: 15 * 60 * 1000
+    // });
+    // res.clearCookie('refreshToken', {
+    //         httpOnly:true,
+    //         secure : false, // set to true in production
+    //         sameSite : "strict",
+    //         maxAge: 7 * 24 * 60 * 60 * 1000
+    // });
+    try {
+        const refreshToken = req.cookies.refreshToken; 
+        if (!refreshToken) {
+            return res.status(400).json({
+                "msg":"already logged out !"
+            });
+        }
 
-    return res.status(200).json({"msg":"logged out successfully!"})
-}
+        const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+        const session = await Session.findByIdAndUpdate(decoded.sessionId);
+
+        if (!session || session.isRevoked) {
+            return res.status(400).json({
+                "msg":"already logged out !"
+            });
+        }
+
+        session.isRevoked = true;
+        await session.save();   
+
+        res.clearCookie('accessToken', {
+            httpOnly: true,
+            secure: false,
+            sameSite: 'strict',
+            maxAge: 15 * 60 * 1000
+        });
+
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: false,
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
+        return res.status(200).json({
+            "msg":"User logged out successfully"
+        }); 
+    } catch (error) {
+        return res.status(500).json({
+            "msg":"Internal server error"
+        });
+    }
+};
 
 module.exports = {
     login,
