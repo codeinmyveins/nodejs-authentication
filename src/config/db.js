@@ -1,9 +1,14 @@
-const User = [
+const mongoose = require('mongoose');
 
-]
+const connectDB = async (url) => {
+    try {
+        await mongoose.connect(url)
+        console.log('DB connected :)')
+    } catch (error) {
+        console.log('DB Failed to connect :(')
+    }
+}
 
-const Feed = [
-
-]
-
-module.exports = User, Feed;
+module.exports = {
+    connectDB
+}

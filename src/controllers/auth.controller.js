@@ -1,19 +1,25 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
-
-const User = require('../config/db.js');
+const User = require('../models/User.model.js');
 const refreshTokensdb = require('../config/refreshToken.store.js');
 
 
 const signup = async (req,res) => {
     const data = req.body;
     const hashPassword = await bcrypt.hash(data.password,10);
-    User.push({ email: data.email, hashPassword: hashPassword });
-    return res.status(200).json({
-        "msg":"user signup successful",
-        "data": User
-    })
-};
+    // User.push({ email: data.email, hashPassword: hashPassword });
+    try {
+        const newUser = await User.create({ email: data.email, hashPassword: hashPassword });
+        return res.status(200).json({
+            "msg":"user signup successful",
+        })
+    } catch (error) {
+        console.error("Error creating user:", error);
+        return res.status(500).json({
+            "msg":"Internal server error while creating user",
+        });
+    };
+}
 
 const login = async (req,res) => {
     const data = req.body;
