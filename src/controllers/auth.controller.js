@@ -54,7 +54,7 @@ const login = async (req,res) => {
             });
         }
 
-        const user = User.findOne({email});
+        const user = await User.findOne({email});
         if (!user){
             return res.status(404).json({
                 "msg":"User not found !"
@@ -70,9 +70,9 @@ const login = async (req,res) => {
         // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
 
         // accessToken creation
-        const accessToken = jwt.sign({userId:user._id, email:user.email},process.env.JWT_SECRET,{expiresIn: '15m'})
+        const accessToken = jwt.sign({userId:user._id},process.env.JWT_SECRET,{expiresIn: '15m'})
         
-        await Session.create({
+        const session = await Session.create({
             userId: user._id,
             refreshTokenHash: 'temporary', // will be updated after creating the refresh token
             userAgent: req.headers['user-agent'] || 'Unknown Device',
