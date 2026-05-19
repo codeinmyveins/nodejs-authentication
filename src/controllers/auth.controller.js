@@ -70,7 +70,7 @@ const login = async (req,res) => {
         // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
 
         // accessToken creation
-        const accessToken = jwt.sign({userId:user._id},process.env.JWT_SECRET,{expiresIn: '15m'})
+        const accessToken = jwt.sign({userId:user._id, userId: user.role},process.env.JWT_SECRET,{expiresIn: '15m'})
         
         const session = await Session.create({
             userId: user._id,
