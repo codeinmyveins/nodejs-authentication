@@ -7,7 +7,7 @@ const Session = require('../models/Session.model.js');
 
 const signup = async (req,res) => {
      try {
-        const { email, password } = req.body;
+        const { email, password, roles } = req.body;
 
         if (!email || !password) {
             return res.status(400).json({
@@ -28,7 +28,8 @@ const signup = async (req,res) => {
         // create user
         await User.create({
             email,
-            hashPassword
+            hashPassword,
+            roles : ['user']
         });
 
         return res.status(201).json({
@@ -55,6 +56,7 @@ const login = async (req,res) => {
         }
 
         const user = await User.findOne({email});
+        console.log(user)
         if (!user){
             return res.status(404).json({
                 "msg":"User not found !"
@@ -70,7 +72,7 @@ const login = async (req,res) => {
         // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
 
         // accessToken creation
-        const accessToken = jwt.sign({userId:user._id, userId: user.role},process.env.JWT_SECRET,{expiresIn: '15m'})
+        const accessToken = jwt.sign({userId:user._id, roles: user.roles},process.env.JWT_SECRET,{expiresIn: '15m'})
         
         const session = await Session.create({
             userId: user._id,
@@ -144,7 +146,7 @@ const logout = async (req,res) => {
         }
 
         const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
-        const session = await Session.findByIdAndUpdate(decoded.sessionId);
+        const session = await Session.findById(decoded.sessionId);
 
         if (!session || session.isRevoked) {
             return res.status(400).json({
@@ -158,15 +160,13 @@ const logout = async (req,res) => {
         res.clearCookie('accessToken', {
             httpOnly: true,
             secure: false,
-            sameSite: 'strict',
-            maxAge: 15 * 60 * 1000
+            sameSite: 'strict'
         });
 
         res.clearCookie('refreshToken', {
             httpOnly: true,
             secure: false,
-            sameSite: 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000
+            sameSite: 'strict'
         });
 
         return res.status(200).json({
