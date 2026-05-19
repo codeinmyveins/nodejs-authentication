@@ -14,7 +14,7 @@ app.use(cookieParser())
 
 app.use('/api/v1/auth', authRouter)
 app.use('/api/v1/', refreshTokenRouter)
-app.use('/api/v1/', authMiddleware, postRouter)
+app.use('/api/v1/', postRouter)
 
 module.exports = {
     app
