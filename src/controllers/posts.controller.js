@@ -8,4 +8,8 @@ const createPost = (req,res) => {
     return res.status(200).json({"msg":"you have created post successfully"});
 };
 
-module.exports = {getPosts, createPost};
+const deletePost = (req,res) => {
+    return res.status(200).json({"msg":"you have deleted post successfully"});
+};
+
+module.exports = {getPosts, createPost, deletePost};
