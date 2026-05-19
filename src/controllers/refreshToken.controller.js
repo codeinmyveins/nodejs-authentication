@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const Session = require('../models/Session.model.js');
+const User = require('../models/User.model.js');
 // const refreshTokens = require('../config/refreshToken.store.js')
 
 const refreshTokenController = async (req, res) => {
@@ -18,6 +19,14 @@ const refreshTokenController = async (req, res) => {
     try {
         // verify old token
         const decoded = jwt.verify(storedRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+        // check if user exists
+        const user = await User.findById(decoded.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                msg: 'User not found'
+            });
+}
 
         const session = await Session.findById(decoded.sessionId);
         if (!session || session.isRevoked || session.expiresAt < new Date() ) {
@@ -29,7 +38,7 @@ const refreshTokenController = async (req, res) => {
             return res.status(401).json({"msg":"Refresh token revoked !"}) // possible token reuse attack so revoke all tokens for this session if you want to be more secure and it is done in actual production applications
         }
 
-        const newAccessToken = jwt.sign({userId:decoded.userId, roles: decoded.role}, process.env.JWT_SECRET, {expiresIn: '15m'});
+        const newAccessToken = jwt.sign({userId:user._id, roles: user.roles}, process.env.JWT_SECRET, {expiresIn: '15m'});
         
         //CREATE NEW REFRESH TOKEN
         const newRefreshToken = jwt.sign({userId:decoded.userId, sessionId:decoded.sessionId}, process.env.REFRESH_TOKEN_SECRET,{expiresIn : "7d"})
