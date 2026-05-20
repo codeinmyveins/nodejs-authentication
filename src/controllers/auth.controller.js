@@ -7,7 +7,7 @@ const Session = require('../models/Session.model.js');
 
 const signup = async (req,res) => {
      try {
-        const { email, password, roles } = req.body;
+        const { email, password } = req.body;
 
         if (!email || !password) {
             return res.status(400).json({

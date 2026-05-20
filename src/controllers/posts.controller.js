@@ -1,6 +1,6 @@
 const Feed = require('../config/db.js')
 
-const getPosts = (req,res) => {
+const getPosts = async (req,res) => {
     return res.status(200).json({"msg":"THIS IS YOUR FEED"});
 };
 
