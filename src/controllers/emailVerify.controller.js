@@ -10,6 +10,20 @@ const verifyEmail = async (req,res) => {
             return res.status(400).json({"msg":"Token and userId are required"});
         }
 
+        const user = await UserModel.findById(userId);
+
+        if (!user) {
+            return res.status(404).json({
+                msg: 'User not found'
+            });
+        }
+
+        if (user.isVerified) {
+            return res.status(400).json({
+                msg: 'Email already verified'
+        });
+}
+
         const verificationToken = await VerificationTokenModel.findOne({
             userId
         });
@@ -17,6 +31,17 @@ const verifyEmail = async (req,res) => {
         if (!verificationToken) {
             return res.status(400).json({"msg":"Invalid or expired token"});
         }
+        
+        if (verificationToken.expiresAt < new Date()) {
+
+        await VerificationTokenModel.deleteOne({
+            _id: verificationToken._id
+        });
+
+        return res.status(400).json({
+            msg: 'Token expired'
+        });
+    }
 
         const isValid = await bcrypt.compare(token, verificationToken.tokenHash);
 
@@ -31,7 +56,7 @@ const verifyEmail = async (req,res) => {
         });
 
         // delete the verification token
-        await VerificationTokenModel.findByIdAndDelete(verificationToken._id);
+        await VerificationTokenModel.deleteMany({userId});
 
         return res.status(200).json({"msg":"Email verified successfully"});
 
