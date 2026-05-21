@@ -1,8 +1,10 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
+const crypto = require('crypto');
 // const refreshTokensdb = require('../config/refreshToken.store.js');
 const User = require('../models/User.model.js');
 const Session = require('../models/Session.model.js');
+const VerificationTokenModel = require('../models/VerificationToken.model.js');
 
 
 const signup = async (req,res) => {
@@ -22,15 +24,34 @@ const signup = async (req,res) => {
                 msg: 'User already exists'
             });
         }
+
+       
      // hash password
         const hashPassword = await bcrypt.hash(password, 10);
 
         // create user
-        await User.create({
+        const user = await User.create({
             email,
             hashPassword,
             roles : ['user']
         });
+
+        await VerificationTokenModel.deleteMany({
+            userId: user._id
+        });
+
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = await bcrypt.hash(rawToken, 10);
+
+        await VerificationTokenModel.create({
+            userId: user._id,
+            tokenHash: tokenHash,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour
+        });
+
+        const verificationLink = `http://localhost:${process.env.PORT}/verify-email?token=${rawToken}&userId=${user.id}`;
+        console.log(`Verification link (send this to user via email): ${verificationLink}`);
+
 
         return res.status(201).json({
             msg: 'User signup successful'
@@ -47,14 +68,16 @@ const signup = async (req,res) => {
 
 const login = async (req,res) => {
     try {
-        const {email, password} = req.body;
 
+        
+        const {email, password} = req.body;
+        
         if (!email || !password) {
             return res.status(400).json({
                 msg: 'Email and password are required'
             });
         }
-
+        
         const user = await User.findOne({email});
         
         if (!user){
@@ -62,6 +85,12 @@ const login = async (req,res) => {
                 "msg":"User not found !"
             });
         }
+        
+        if(user.verified === false){
+            return res.status(403).json({
+                "msg":"Please verify your email before logging in."
+            });
+        };
         
         const match = await bcrypt.compare(password, user.hashPassword);
 
