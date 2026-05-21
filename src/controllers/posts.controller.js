@@ -33,6 +33,44 @@ const createPost = async (req,res) => {
     }
 };
 
+const updatePost = async (req,res) => {
+    try {
+        const post = await Post.findById(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({"msg":"Post not found"});
+        }
+        
+        if(!req.user.roles.includes('user')){
+            return res
+            .status(403)
+            json({msg:"Forbidden: update access is only for users"});
+        }
+
+        if (post.createdBy.toString() !== req.user.userId){
+            return res
+            .status(403)
+            .json({msg:"Forbidden: You can only update your own posts"});
+        }
+
+        const {title, content} = req.body;
+
+        if (!title || !content) {
+            return res.status(400).json({"msg":"Title and content are required"});
+        }
+
+        post.title = title;
+        post.content = content;
+
+        await post.save();
+
+        return res.status(200).json({"msg":"Post updated successfully"});
+    } catch (error) {
+        console.error(error); // log
+        return res.status(500).json({"msg":"Internal Server Error"});
+    }
+}
+
 const deletePost = async (req,res) => {
     try {
         const {id} = req.params;
@@ -41,6 +79,12 @@ const deletePost = async (req,res) => {
 
         if (!post) {
             return res.status(404).json({"msg":"Post not found"});
+        }
+
+        if(post.createdBy.toString !== req.user.userId){
+            return res
+            .status(403)
+            .json({msg:"Forbidden: You can only delete your own posts"});
         }
 
         await Post.findByIdAndDelete(id);
@@ -52,4 +96,4 @@ const deletePost = async (req,res) => {
     }
 };
 
-module.exports = {getAllPosts, createPost, deletePost};
+module.exports = {getAllPosts, createPost, updatePost, deletePost};
