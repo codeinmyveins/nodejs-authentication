@@ -86,7 +86,7 @@ const login = async (req,res) => {
             });
         }
         
-        if(user.verified === false){
+        if(user.isVerified === false){
             return res.status(403).json({
                 "msg":"Please verify your email before logging in."
             });
