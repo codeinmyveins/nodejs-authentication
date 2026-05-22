@@ -9,13 +9,7 @@ const refreshTokenController = async (req, res) => {
     if (!storedRefreshToken) {
         return res.status(401).json({"msg":"no refresh token found, please login to access this resource."});
     };
-    
-    // check if token exists in db
-    // const session = Session.findOne({refreshTokenHash})
-    // if (!tokenExists){
-    //     return res.status(401).json({"msg":"Refresh token invoked !"})
-    // }
-    
+        
     try {
         // verify old token
         const decoded = jwt.verify(storedRefreshToken, process.env.REFRESH_TOKEN_SECRET);

@@ -1,8 +1,6 @@
 const jwt = require('jsonwebtoken')
 
-const authMiddleware = (req,res, next) => {
-    // const token = req.cookies.token;
-    
+const authMiddleware = (req,res, next) => {    
     // protected route now access with accessToken
     const token = req.cookies.accessToken;
     if (!token) {

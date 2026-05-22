@@ -1,7 +1,6 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto');
-// const refreshTokensdb = require('../config/refreshToken.store.js');
 const User = require('../models/User.model.js');
 const Session = require('../models/Session.model.js');
 const VerificationTokenModel = require('../models/VerificationToken.model.js');
@@ -97,8 +96,6 @@ const login = async (req,res) => {
         if(!match){
             return res.status(401).json({msg:"invalid credentials try again."}
         )};
-        // jwtToken creation
-        // const jwtToken = jwt.sign({email:data.email},process.env.JWT_SECRET,{expiresIn: '1h'})
 
         // accessToken creation
         const accessToken = jwt.sign({userId:user._id, roles: user.roles},process.env.JWT_SECRET,{expiresIn: '15m'})
@@ -120,13 +117,6 @@ const login = async (req,res) => {
         
 
         return res.status(200)
-        // .cookie("token",jwtToken,
-        //     {
-        //         httpOnly:true,
-        //         secure : false,
-        //         sameSite : "strict",
-        //         maxAge: 60 * 60 * 1000
-        // })
         .cookie("accessToken",accessToken,
             {
                 httpOnly:true,
@@ -153,19 +143,6 @@ const login = async (req,res) => {
 
 
 const logout = async (req,res) => {
-    // res.clearCookie('token');
-    // res.clearCookie('accessToken',{
-    //         httpOnly:true,
-    //         secure : false, // set to true in production
-    //         sameSite : "strict",
-    //         maxAge: 15 * 60 * 1000
-    // });
-    // res.clearCookie('refreshToken', {
-    //         httpOnly:true,
-    //         secure : false, // set to true in production
-    //         sameSite : "strict",
-    //         maxAge: 7 * 24 * 60 * 60 * 1000
-    // });
     try {
         const refreshToken = req.cookies.refreshToken; 
         if (!refreshToken) {

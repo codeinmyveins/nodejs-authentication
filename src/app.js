@@ -17,6 +17,7 @@ app.use('/api/v1/auth', authRouter)
 app.use('/api/v1/', refreshTokenRouter)
 app.use('/api/v1/', postRouter)
 app.use('/api/v1/', emailVerifyRouter)
+
 app.use('/api/v1/health', (req,res) => {
     return res.status(200).json({"msg":"API is healthy"});
 })
