@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const User = require('../models/User.model.js');
 const Session = require('../models/Session.model.js');
 const VerificationToken = require('../models/VerificationToken.model.js');
-const sendEmail = require('../utils/emailSender.util.js');
+const sendEmail = require('../utils/emailSender.utils.js');
 const emailVerificationTemplate = require('../templates/emailVerification.template.js')
 
 
