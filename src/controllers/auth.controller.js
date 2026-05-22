@@ -4,6 +4,9 @@ const crypto = require('crypto');
 const User = require('../models/User.model.js');
 const Session = require('../models/Session.model.js');
 const VerificationTokenModel = require('../models/VerificationToken.model.js');
+const {sendToken} = require('../services/email.service.js');
+const sendEmail = require('../utils/emailSender.util.js');
+const emailVerificationTemplate = require('../templates/emailVerification.template.js')
 
 
 const signup = async (req,res) => {
@@ -24,7 +27,6 @@ const signup = async (req,res) => {
             });
         }
 
-       
      // hash password
         const hashPassword = await bcrypt.hash(password, 10);
 
@@ -48,12 +50,16 @@ const signup = async (req,res) => {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour
         });
 
-        const verificationLink = `http://localhost:${process.env.PORT}/verify-email?token=${rawToken}&userId=${user.id}`;
-        console.log(`Verification link (send this to user via email): ${verificationLink}`);
-
+        const emailVerificationLink = `${process.env.CLIENT_URL}/verify-email?token=${rawToken}&userId=${user.id}`;
+        await sendEmail({
+            to: user.email,
+            subject: 'Verify Your Email',
+            html: emailVerificationTemplate(emailVerificationLink)
+            
+        })
 
         return res.status(201).json({
-            msg: 'User signup successful'
+            msg: 'signup successful, to login please check your inbox to verify email'
         });
 
     } catch (error) {
