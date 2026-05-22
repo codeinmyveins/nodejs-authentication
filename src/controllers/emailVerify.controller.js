@@ -58,7 +58,7 @@ const verifyEmail = async (req,res) => {
         // delete the verification token
         await VerificationTokenModel.deleteMany({userId});
 
-        return res.status(200).json({"msg":"Email verified successfully"});
+        return res.status(200).json({"msg":"Email verified successfully now you can log in"});
 
     } catch (error) {
         console.error(error);

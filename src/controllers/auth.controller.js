@@ -3,8 +3,7 @@ const jwt = require('jsonwebtoken')
 const crypto = require('crypto');
 const User = require('../models/User.model.js');
 const Session = require('../models/Session.model.js');
-const VerificationTokenModel = require('../models/VerificationToken.model.js');
-const {sendToken} = require('../services/email.service.js');
+const VerificationToken = require('../models/VerificationToken.model.js');
 const sendEmail = require('../utils/emailSender.util.js');
 const emailVerificationTemplate = require('../templates/emailVerification.template.js')
 
@@ -37,27 +36,28 @@ const signup = async (req,res) => {
             roles : ['user']
         });
 
-        await VerificationTokenModel.deleteMany({
+        await VerificationToken.deleteMany({
             userId: user._id
         });
 
         const rawToken = crypto.randomBytes(32).toString('hex');
         const tokenHash = await bcrypt.hash(rawToken, 10);
 
-        await VerificationTokenModel.create({
+        await VerificationToken.create({
             userId: user._id,
             tokenHash: tokenHash,
             expiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour
         });
 
-        const emailVerificationLink = `${process.env.CLIENT_URL}/verify-email?token=${rawToken}&userId=${user.id}`;
+        const emailVerificationLink = `http://localhost:${process.env.PORT}/verify-email?token=${rawToken}&userId=${user.id}`;
+        // const emailVerificationLink = `${process.env.CLIENT_URL}/verify-email?token=${rawToken}&userId=${user.id}`;
         await sendEmail({
             to: user.email,
             subject: 'Verify Your Email',
             html: emailVerificationTemplate(emailVerificationLink)
             
         })
-
+        
         return res.status(201).json({
             msg: 'signup successful, to login please check your inbox to verify email'
         });
