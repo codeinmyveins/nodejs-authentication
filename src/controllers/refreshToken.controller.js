@@ -2,7 +2,6 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const Session = require('../models/Session.model.js');
 const User = require('../models/User.model.js');
-// const refreshTokens = require('../config/refreshToken.store.js')
 
 const refreshTokenController = async (req, res) => {
     const storedRefreshToken = req.cookies.refreshToken;

@@ -15,8 +15,12 @@ const ForgetPasswordController = async (req,res) => {
         const user = await User.findOne({email})
         console.log(user)
         if (!user){
-            return res.status(404).json({msg:"Invalid email"})
+            return res.status(404).json({msg:"If account exists, reset email sent."});
         }
+
+        await ForgetPassword.deleteMany({
+            userId: user._id
+        });
 
         const rawToken = crypto.randomBytes(32).toString('hex');
         const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');

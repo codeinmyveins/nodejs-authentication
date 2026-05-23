@@ -26,7 +26,16 @@ const resetPasswordController = async (req,res) => {
     await User.findByIdAndUpdate(userId.userId,{
         hashPassword: newPasswordHash
     });
-    await userId.save()
+    
+    await ForgetPassword.deleteOne({
+        _id: resetDoc._id
+    });
+
+    await Session.updateMany(
+        { userId: userId.userId },
+        { isRevoked: true }
+    );
+    
     return res.status(200).json({msg:"password reset successfully !"})
 }
 
