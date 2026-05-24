@@ -31,7 +31,7 @@ const refreshTokenController = async (req, res) => {
             return res.status(401).json({"msg":"Refresh token revoked !"}) // possible token reuse attack so revoke all tokens for this session if you want to be more secure and it is done in actual production applications
         }
 
-        const newAccessToken = jwt.sign({userId:user._id, roles: user.roles}, process.env.JWT_SECRET, {expiresIn: '15m'});
+        const newAccessToken = jwt.sign({userId:user._id, roles: user.roles, sessionId: decoded.sessionId}, process.env.JWT_SECRET, {expiresIn: '15m'});
         
         //CREATE NEW REFRESH TOKEN
         const newRefreshToken = jwt.sign({userId:decoded.userId, sessionId:decoded.sessionId}, process.env.REFRESH_TOKEN_SECRET,{expiresIn : "7d"})

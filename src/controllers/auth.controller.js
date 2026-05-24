@@ -103,8 +103,6 @@ const login = async (req,res) => {
             return res.status(401).json({msg:"invalid credentials try again."}
         )};
 
-        // accessToken creation
-        const accessToken = jwt.sign({userId:user._id, roles: user.roles},process.env.JWT_SECRET,{expiresIn: '15m'})
         
         const session = await Session.create({
             userId: user._id,
@@ -115,7 +113,10 @@ const login = async (req,res) => {
                 Date.now() + 7 * 24 * 60 * 60 * 1000
             ) // 7 days
         });
-
+        
+        // accessToken creation
+        const accessToken = jwt.sign({userId:user._id, roles: user.roles, sessionId: session._id},process.env.JWT_SECRET,{expiresIn: '15m'})
+        
         // refreshToken creation
         const refreshToken = jwt.sign({userId: user._id, sessionId: session._id},process.env.REFRESH_TOKEN_SECRET,{expiresIn: '7d'});
         session.refreshTokenHash = await bcrypt.hash(refreshToken, 10);
